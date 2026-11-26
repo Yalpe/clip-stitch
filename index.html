@@ -57,6 +57,11 @@ aside {
   display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; min-height: 0;
 }
 aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0; font-weight: 600; }
+.binhead { display: flex; align-items: center; gap: 8px; }
+.binhead h2 { flex: 1; }
+#clearAllBtn { font-size: 11px; padding: 3px 8px; display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+#clearAllBtn svg { width: 13px; height: 13px; }
+#clearAllBtn:hover:not(:disabled) { color: var(--danger); border-color: var(--danger); }
 .bin { display: flex; flex-direction: column; gap: 8px; }
 .clip {
   border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--bg);
@@ -113,6 +118,8 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; paddi
 .swatch { width: 24px; height: 24px; border-radius: 50%; padding: 0; border: 2px solid var(--line); background: var(--sw); }
 .swatch.on { border-color: var(--fg); box-shadow: 0 0 0 2px var(--bg) inset; }
 .tools label { color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.tools button.icon { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.tools button.icon svg { width: 18px; height: 18px; display: block; }
 
 .transport { display: flex; align-items: center; gap: 10px; }
 .transport .time { color: var(--muted); }
@@ -188,7 +195,12 @@ button.rec { color: var(--danger); }
   </header>
 
   <aside>
-    <h2>Clips, in play order</h2>
+    <div class="binhead">
+      <h2>Clips, in play order</h2>
+      <button id="clearAllBtn" hidden title="Remove every clip and start over">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Clear all
+      </button>
+    </div>
     <div id="bin" class="bin"></div>
     <p class="hint" id="binHint">Add or drop video files. They play top to bottom. Trim each one with the start and end boxes (seconds into that file). To cut a long clip into parts, move the playhead and press Split. The eye button hides a clip from playback and the export without removing it.</p>
     <p class="hint">Type a title on any clip to show it as a title card before the clip, or as a caption over its first seconds.</p>
@@ -196,8 +208,8 @@ button.rec { color: var(--danger); }
     <p class="hint">Pause and draw: the drawing appears at that moment and stays for the time you pick under "Show for".
       Draw while it plays: your strokes are replayed exactly as you drew them.</p>
     <p class="hint">"Freeze frame" is on by default (2 s): the video stops on that frame while you draw. Untick it to draw over moving video instead. The exported video holds the still image, with your drawings, for the seconds you set, then carries on. The timeline shows freezes as striped blocks.</p>
-    <p class="hint">To remove one drawing, pick the Eraser and click it, or drag across several. The drawing under the eraser is outlined in red first. Undo brings back anything you erased.</p>
-    <p class="hint"><kbd>Space</kbd> play / pause &nbsp; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, splits included &nbsp; <kbd>E</kbd> eraser &nbsp; <kbd>C</kbd> split &nbsp; <kbd>←</kbd><kbd>→</kbd> step 1 s</p>
+    <p class="hint">To change a drawing, pick Select and click it: drag it to move, drag a handle to reshape (the spotlight's corners, a line's ends), and the color, size and other controls restyle it. <kbd>Delete</kbd> removes it. To remove one drawing quickly, pick the Eraser and click it, or drag across several. Undo brings back anything you erased or changed.</p>
+    <p class="hint"><kbd>Space</kbd> play / pause &nbsp; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, splits included &nbsp; <kbd>V</kbd> select &nbsp; <kbd>E</kbd> eraser &nbsp; <kbd>C</kbd> split &nbsp; <kbd>←</kbd><kbd>→</kbd> step 1 s</p>
   </aside>
 
   <main>
@@ -226,11 +238,12 @@ button.rec { color: var(--danger); }
 
     <div class="tools" id="tools">
       <div class="group" role="group" aria-label="Tool">
-        <button data-tool="pen" class="on">Pen</button>
-        <button data-tool="spot" title="Drag an ellipse to keep it bright and dim everything around it; hold Shift for a circle (S)">Spotlight</button>
-        <button data-tool="line" title="Straight line; hold Shift to snap the angle (L)">Line</button>
-        <button data-tool="text" title="Click to add text; drag a text box to move it, click it to edit. While editing, Size and color change the box (T)">Text</button>
-        <button data-tool="eraser" title="Click or drag over a drawing to remove it (E)">Eraser</button>
+        <button data-tool="select" class="icon" aria-label="Select" title="Select a drawing to move, reshape or restyle it; drag its handles. Delete removes it (V)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3l6 16 2.2-6.3L20 10.5z"/></svg></button>
+        <button data-tool="pen" class="on icon" aria-label="Pen" title="Pen — draw freehand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+        <button data-tool="spot" class="icon" aria-label="Spotlight" title="Spotlight — drag an ellipse to keep it bright and dim everything around it; hold Shift for a circle (S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg></button>
+        <button data-tool="line" class="icon" aria-label="Line" title="Line — straight line; hold Shift to snap the angle (L)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5"/><path d="M12 5h7v7"/></svg></button>
+        <button data-tool="text" class="icon" aria-label="Text" title="Text — click to add text; drag a text box to move it, click it to edit. While editing, Size and color change the box (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg></button>
+        <button data-tool="eraser" class="icon" aria-label="Eraser" title="Eraser — click or drag over a drawing to remove it (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21h13"/><path d="m3.3 14.3 6.4 6.4a2 2 0 0 0 2.8 0l8.2-8.2a2 2 0 0 0 0-2.8l-4.4-4.4a2 2 0 0 0-2.8 0L3.3 11.5a2 2 0 0 0 0 2.8Z"/><path d="m8 10 6 6"/></svg></button>
       </div>
       <div class="group" id="spotOpts" hidden>
         <label for="spotDim">Dim
@@ -274,8 +287,8 @@ button.rec { color: var(--danger); }
       <label for="freezeChk"><input id="freezeChk" type="checkbox" checked> Freeze frame</label>
       <label for="freezeDur">for <input id="freezeDur" type="number" min="0.5" max="60" step="0.5" value="2"> s</label>
       <span class="sep"></span>
-      <button id="undoBtn">Undo</button>
-      <button id="clearBtn">Clear drawings on screen</button>
+      <button id="undoBtn" class="icon" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-5"/></svg></button>
+      <button id="clearBtn" class="icon" aria-label="Clear drawings on screen" title="Clear the drawings showing on screen now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
     </div>
 
     <div class="freeze-panel" id="freezePanel" hidden>
@@ -325,6 +338,8 @@ let cur = 0, globalT = 0, total = 0, playing = false, exporting = false;
 let hold = null;         // {g0, t0, end} while a title card or frozen frame plays (clock-driven, video paused)
 let tool = 'pen', color = COLORS[0];
 let drawing = null, nextId = 1;
+let selected = null, editDrag = null, sizeEditPrev = null;   // Select tool: the picked drawing and an in-progress move/reshape
+const SELECT_TINT = '#38b6ff';
 let audioCtx = null, recDest = null, recorder = null, chunks = [];
 
 // ---------- helpers ----------
@@ -682,6 +697,7 @@ function compose() {
     drawStroke(s, v.elapsed, v.fade, W, H);
     if (s === hoverStroke && !exporting) drawStroke(s, v.elapsed, 1, W, H, '#ff4d4d');   // eraser target
   }
+  if (tool === 'select') drawSelection(W, H);
 }
 // How much of a stroke is on screen right now, or null if it isn't.
 function visibleNow(s) {
@@ -892,8 +908,22 @@ function restyleText(size, col) {
   if (col) textEdit.s.color = col;
   placeText();
 }
-$('sizeIn').addEventListener('input', () => restyleText(+$('sizeIn').value));
-$('sizeIn').addEventListener('change', () => { pressOnStyle = false; if (textEdit) $('textEdit').focus(); });
+$('sizeIn').addEventListener('input', () => {
+  const v = +$('sizeIn').value;
+  if (textEdit) return restyleText(v);
+  if (tool === 'select' && selected && 'size' in selected) {
+    if (sizeEditPrev === null) sizeEditPrev = selected.size;
+    selected.size = v;
+  }
+});
+$('sizeIn').addEventListener('change', () => {
+  pressOnStyle = false;
+  if (textEdit) return $('textEdit').focus();
+  if (selected && sizeEditPrev !== null) {
+    if (selected.size !== sizeEditPrev) history.push({ edit: selected, prev: { size: sizeEditPrev } });
+    sizeEditPrev = null;
+  }
+});
 $('sizeIn').addEventListener('blur', e => { if (textEdit && !pressOnStyle && !stylesText(e.relatedTarget) && e.relatedTarget !== $('textEdit')) closeText(true); });
 $('textEdit').addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); closeText(false); }
@@ -1032,7 +1062,71 @@ function commitErase(erased) {
   renderTimeline();
 }
 
-// Undo history: {add: stroke}, {edit: text box, prev: {text, pts}}, {erased: [strokes], fz: [freezes removed with them]} or {split: {c, n}}
+// ---------- select / edit ----------
+// The Select tool picks any drawing to move, reshape (spotlight corners, line ends) or restyle.
+function selectDrawing(s) {
+  selected = s || null; sizeEditPrev = null;
+  updateSelUI();
+}
+// Reflect the selected drawing's settings in the toolbar, and show the controls that apply to it.
+function updateSelUI() {
+  const s = selected;
+  if (tool === 'select') {
+    $('spotOpts').hidden = !(s && s.tool === 'spot');
+    $('lineOpts').hidden = !(s && (s.tool === 'line' || s.tool === 'pen'));
+    $('lineDashLbl').hidden = !(s && s.tool === 'line');
+  }
+  if (!s) return;
+  if ('size' in s) $('sizeIn').value = s.size;
+  if (s.color && s.tool !== 'spot') pickColor(s.color);
+  if (s.tool === 'spot') $('spotDim').value = s.dim;
+  if (s.tool === 'line') { $('lineDash').value = s.dash; $('lineEnds').value = s.ends; }
+  if (s.tool === 'pen') $('lineEnds').value = s.ends || 'none';
+}
+// Apply a style change to the selected drawing as one undoable step.
+function editSelected(patch) {
+  const s = selected; if (!s) return;
+  const prev = {}; let changed = false;
+  for (const k in patch) { prev[k] = s[k]; if (s[k] !== patch[k]) changed = true; }
+  if (!changed) return;
+  history.push({ edit: s, prev });
+  Object.assign(s, patch);
+  renderTimeline();
+}
+// Draggable points: the spotlight's four box corners (keyed by which stored point owns each axis), or a line's two ends.
+function handlePoints(s) {
+  if (s.tool === 'spot') {
+    const [a, b] = s.pts;
+    return [{ x: a.x, y: a.y, k: '00' }, { x: b.x, y: a.y, k: '10' }, { x: a.x, y: b.y, k: '01' }, { x: b.x, y: b.y, k: '11' }];
+  }
+  if (s.tool === 'line') { const a = s.pts[0], b = s.pts[s.pts.length - 1]; return [{ x: a.x, y: a.y, k: 'a' }, { x: b.x, y: b.y, k: 'b' }]; }
+  return [];
+}
+// A handle near point p (normalized), within ~10 screen pixels, or null.
+function handleAt(s, p) {
+  const W = cv.width, H = cv.height, r = cv.getBoundingClientRect(), tol = 11 * W / r.width;
+  for (const h of handlePoints(s)) if (Math.hypot((h.x - p.x) * W, (h.y - p.y) * H) <= tol) return h;
+  return null;
+}
+// The selection outline and handles, drawn on top of everything while the Select tool is active.
+function drawSelection(W, H) {
+  if (!selected || exporting || textEdit) return;
+  if (!strokes.includes(selected)) return selectDrawing(null);
+  const s = selected, v = visibleNow(s);
+  if (!v) return;
+  if (s.tool === 'spot') drawSpotRim(s, W, H, SELECT_TINT);
+  else if (s.tool === 'text') drawText(s, 1, W, H, SELECT_TINT);
+  else drawStroke(s, v.elapsed, 1, W, H, SELECT_TINT);
+  const hs = handlePoints(s);
+  if (!hs.length) return;
+  const rad = Math.max(4, 5 * H / 720) + 2;
+  ctx2d.save();
+  ctx2d.setLineDash([]); ctx2d.fillStyle = SELECT_TINT; ctx2d.strokeStyle = '#fff'; ctx2d.lineWidth = Math.max(1.5, 2 * H / 720);
+  for (const h of hs) { ctx2d.beginPath(); ctx2d.rect(h.x * W - rad, h.y * H - rad, rad * 2, rad * 2); ctx2d.fill(); ctx2d.stroke(); }
+  ctx2d.restore();
+}
+
+// Undo history: {add: stroke}, {edit: drawing, prev: {...changed fields}}, {erased: [strokes], fz: [freezes removed with them]} or {split: {c, n}}
 let history = [];
 function undo() {
   const h = history.pop();
@@ -1067,6 +1161,29 @@ cv.addEventListener('pointerdown', e => {
   if (textEdit) { e.preventDefault(); closeText(true); return; }   // a click outside the box finishes it
   cv.setPointerCapture(e.pointerId);
   const c = clips[cur], p = canvasPoint(e);
+  if (tool === 'select') {
+    // A press on the current selection's handle reshapes it — the spotlight's corners sit outside the
+    // ellipse, so this is checked before hitStroke, which only reports a hit inside the drawing itself.
+    if (selected && visibleNow(selected)) {
+      const h = handleAt(selected, p);
+      if (h) {
+        if (playing) pause();
+        editDrag = { s: selected, from: p, prevPts: selected.pts.map(pt => ({ ...pt })), mode: 'reshape', handle: h };
+        return;
+      }
+    }
+    const hit = hitStroke(p);
+    if (!hit) return selectDrawing(null);
+    if (playing) pause();   // a still frame to edit against
+    selectDrawing(hit);
+    if (hit.tool === 'text') {   // text keeps its own move/edit behaviour
+      textDrag = { s: hit, from: p, pts: hit.pts, moved: false };
+      return;
+    }
+    const h = handleAt(hit, p);
+    editDrag = { s: hit, from: p, prevPts: hit.pts.map(pt => ({ ...pt })), mode: h ? 'reshape' : 'move', handle: h };
+    return;
+  }
   if (tool === 'eraser') { erasing = { erased: [] }; eraseAt(p); return; }
   if (tool === 'text') {
     e.preventDefault();   // keep focus free for the editor
@@ -1133,6 +1250,30 @@ cv.addEventListener('pointermove', e => {
     if (d.moved) d.s.pts = [{ x: d.pts[0].x + p.x - d.from.x, y: d.pts[0].y + p.y - d.from.y, dt: 0 }];
     return;
   }
+  if (editDrag) {
+    const p = canvasPoint(e), d = editDrag, s = d.s;
+    if (d.mode === 'move') {
+      const dx = p.x - d.from.x, dy = p.y - d.from.y;
+      s.pts = d.prevPts.map(pt => ({ ...pt, x: pt.x + dx, y: pt.y + dy }));
+    } else if (s.tool === 'spot') {
+      const k = d.handle.k, a = { ...d.prevPts[0] }, b = { ...d.prevPts[1] };
+      if (k[0] === '0') a.x = p.x; else b.x = p.x;
+      if (k[1] === '0') a.y = p.y; else b.y = p.y;
+      s.pts = [a, b];
+    } else {   // line endpoint
+      const idx = d.handle.k === 'a' ? 0 : s.pts.length - 1;
+      s.pts[idx] = { ...s.pts[idx], x: p.x, y: p.y };
+    }
+    return;
+  }
+  if (tool === 'select' && !exporting) {
+    const p = canvasPoint(e);
+    let cursor = 'default';
+    if (selected && visibleNow(selected) && handleAt(selected, p)) cursor = selected.tool === 'line' ? 'crosshair' : 'nwse-resize';
+    else if (clips.length && hitStroke(p)) cursor = 'move';
+    cv.style.cursor = cursor;
+    return;
+  }
   if (tool === 'text' && !exporting && !textEdit) {
     const h = clips.length && hitStroke(canvasPoint(e));
     cv.style.cursor = h && h.tool === 'text' ? 'move' : 'text';
@@ -1151,6 +1292,11 @@ cv.addEventListener('pointermove', e => {
   else drawing.pts.push({ ...p, dt });
 });
 const endStroke = () => {
+  if (editDrag) {
+    const d = editDrag; editDrag = null;
+    if (JSON.stringify(d.s.pts) !== JSON.stringify(d.prevPts)) { history.push({ edit: d.s, prev: { pts: d.prevPts } }); renderTimeline(); }
+    return;
+  }
   if (erasing) { commitErase(erasing.erased); erasing = null; }
   if (textDrag) {
     const d = textDrag; textDrag = null;
@@ -1179,6 +1325,7 @@ cv.addEventListener('pointerleave', () => { if (!erasing) hoverStroke = null; })
 function renderBin() {
   const bin = $('bin'); bin.innerHTML = '';
   $('binHint').hidden = clips.length > 0;
+  $('clearAllBtn').hidden = clips.length === 0;
   clips.forEach((c, i) => {
     const el = document.createElement('div');
     el.className = 'clip' + (c.id === freshId ? ' fresh' : '') + (c.hidden ? ' hidden' : ''); el.style.setProperty('--c', c.color); el.dataset.id = c.id;
@@ -1317,6 +1464,7 @@ COLORS.forEach(col => {
   b.onclick = () => {
     pickColor(col);
     if (textEdit) { restyleText(0, col); $('textEdit').focus(); }
+    else if (tool === 'select' && selected && (selected.tool === 'pen' || selected.tool === 'line')) editSelected({ color: col });
   };
   $('swatches').appendChild(b);
 });
@@ -1326,16 +1474,23 @@ function pickColor(col) {
 }
 function setTool(t) {
   tool = t; hoverStroke = null;
+  if (t !== 'select') selectDrawing(null);
   document.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x.dataset.tool === t));
-  cv.style.cursor = t === 'eraser' ? 'default' : t === 'text' ? 'text' : '';
+  cv.style.cursor = t === 'eraser' || t === 'select' ? 'default' : t === 'text' ? 'text' : '';
   // Ends apply to the pen and the line, each remembering its own choice (the pen starts plain, the line with an arrow).
   $('lineOpts').hidden = !(t in endsFor);
   $('lineDashLbl').hidden = t !== 'line';
   $('spotOpts').hidden = t !== 'spot';
   if (t in endsFor) $('lineEnds').value = endsFor[t];
+  if (t === 'select') updateSelUI();   // a selected drawing, if any, governs which controls show
 }
 const endsFor = { pen: 'none', line: 'end' };
-$('lineEnds').onchange = () => { endsFor[tool] = $('lineEnds').value; };
+$('lineEnds').onchange = () => {
+  if (tool === 'select' && selected && (selected.tool === 'line' || selected.tool === 'pen')) return editSelected({ ends: $('lineEnds').value });
+  endsFor[tool] = $('lineEnds').value;
+};
+$('lineDash').onchange = () => { if (tool === 'select' && selected && selected.tool === 'line') editSelected({ dash: $('lineDash').value }); };
+$('spotDim').onchange = () => { if (tool === 'select' && selected && selected.tool === 'spot') editSelected({ dim: +$('spotDim').value }); };
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 setTool(tool);
 $('undoBtn').onclick = undo;
@@ -1344,6 +1499,26 @@ $('clearBtn').onclick = () => {
   const gone = strokes.filter(s => visibleNow(s));
   strokes = strokes.filter(s => !gone.includes(s));
   commitErase(gone);
+};
+// Remove every clip and its drawings at once, back to an empty bin.
+function clearAllClips() {
+  if (!clips.length || exporting) return;
+  pause();
+  if (textEdit) closeText(false);
+  selectDrawing(null);
+  const urls = new Set();
+  clips.forEach(c => { c.video.pause(); c.video.remove(); urls.add(c.url); });
+  urls.forEach(u => URL.revokeObjectURL(u));
+  clips = []; strokes = []; freezes = []; history = [];
+  freshId = null; shownFreeze = null;
+  cur = 0; globalT = 0; hold = null;
+  $('stage').classList.add('empty'); fctx.clearRect(0, 0, frame.width, frame.height);
+  layout(); renderBin(); renderTimeline(); syncButtons();
+  toast('Removed all clips.');
+}
+$('clearAllBtn').onclick = () => {
+  if (!clips.length || exporting) return;
+  toast(`Remove all ${clips.length} clip${clips.length > 1 ? 's' : ''}? This can't be undone.`, false, { label: 'Clear all', run: clearAllClips });
 };
 $('playBtn').onclick = () => playing ? pause() : play();
 $('splitBtn').onclick = splitAtPlayhead;
@@ -1372,6 +1547,12 @@ document.addEventListener('keydown', e => {
   else if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey) setMuted(!muted);
   else if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey) setTool(tool === 'line' ? 'pen' : 'line');
   else if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey) setTool(tool === 'spot' ? 'pen' : 'spot');
+  else if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey) setTool(tool === 'select' ? 'pen' : 'select');
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && selected && !textEdit) {
+    e.preventDefault();
+    const s = selected; selectDrawing(null);
+    strokes = strokes.filter(x => x !== s); commitErase([s]);
+  }
   else if (e.key === 'ArrowLeft' && !exporting) seek(globalT - 1);
   else if (e.key === 'ArrowRight' && !exporting) seek(globalT + 1);
 });
