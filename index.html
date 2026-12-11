@@ -97,9 +97,33 @@ aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; co
 .clip .trim.range button { padding: 3px 8px; font-size: 12px; }
 /* Title row: the title on its own line, then its style and duration below */
 .clip .titlerow input[type=text] { flex: 1 1 100%; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; font-size: 13px; }
-.clip .titlerow select { flex: 1 1 0; font-size: 12px; padding: 4px 6px; }
 .clip .titlerow .tdur { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .clip .titlerow .tdur input { width: 50px; font-size: 12px; }
+/* Title style: two icon toggles — card before vs. caption over the clip */
+.clip .titlerow .tstyle { display: inline-flex; gap: 0; flex: none; }
+.clip .titlerow .tstyle-btn { width: 30px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); border-radius: 0; }
+.clip .titlerow .tstyle-btn:first-child { border-radius: 5px 0 0 5px; }
+.clip .titlerow .tstyle-btn:last-child { border-radius: 0 5px 5px 0; margin-left: -1px; }
+.clip .titlerow .tstyle-btn svg { width: 17px; height: 17px; display: block; }
+.clip .titlerow .tstyle-btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); z-index: 1; }
+/* Drag handle and collapse caret in the card header */
+.clip .top .grip { flex: none; align-self: center; width: 20px; height: 24px; padding: 0; border: 0; background: none; color: var(--muted); cursor: grab; display: inline-flex; align-items: center; justify-content: center; }
+.clip .top .grip:hover { color: var(--fg); }
+.clip .top .grip svg { width: 16px; height: 16px; display: block; }
+.clip .top .grip:active { cursor: grabbing; }
+.clip .top .caret { flex: none; align-self: center; width: 20px; height: 24px; padding: 0; border: 0; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; transition: transform .12s ease; transform: rotate(90deg); }
+.clip .top .caret:hover { color: var(--fg); }
+.clip .top .caret svg { width: 14px; height: 14px; display: block; }
+.clip.collapsed .top .caret { transform: rotate(0deg); }
+.clip .actions .ico { width: 28px; padding: 3px 0; display: inline-flex; align-items: center; justify-content: center; }
+.clip .actions .ico svg { width: 15px; height: 15px; display: block; }
+/* Collapsed: show only the header row */
+.clip.collapsed { gap: 0; }
+.clip.collapsed > :not(.top) { display: none; }
+/* Reorder-by-drag feedback */
+.clip.dragging { opacity: .4; }
+.clip.drop-before { box-shadow: 0 -2px 0 0 var(--accent); }
+.clip.drop-after { box-shadow: 0 2px 0 0 var(--accent); }
 .hint { color: var(--muted); font-size: 12.5px; }
 .hint kbd { font-family: var(--font-mono); font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
 
@@ -197,10 +221,9 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; paddi
   aside { border-right: 0; border-bottom: 1px solid var(--line); max-height: 45vh; }
   .stage { min-height: 240px; }
 }
-.rec-panel { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--danger); border-radius: 8px; }
-.rec-panel > div { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.rec-panel label { display: flex; gap: 6px; align-items: center; }
-.rec-panel .note { color: var(--muted); font-size: 12.5px; flex-basis: 100%; }
+/* While recording, the record controls in the header give way to this live status, in their place. */
+.rec-live-group { display: inline-flex; gap: 10px; align-items: center; padding: 5px 6px 5px 12px; border: 1px solid var(--danger); border-radius: 8px; }
+.rec-live-group .note { color: var(--muted); font-size: 12.5px; }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); animation: pulse 1.2s ease-in-out infinite; }
 .rec-live { color: var(--danger); font-weight: 600; }
 button.rec { color: var(--danger); }
@@ -217,11 +240,17 @@ button.rec { color: var(--danger); }
   <header>
     <h1>Clip <span>Stitch</span></h1>
     <button id="addBtn" class="primary">+ Add clips</button>
-    <span class="rec-group">
+    <span class="rec-group" id="recGroup">
       <button id="recBtn" class="rec" title="Record your screen. The browser asks what to share — for computer sound, pick a whole screen or a tab and turn on “Share audio”.">● Record screen</button>
       <button id="recMic" class="rec-opt" aria-pressed="true"></button>
       <button id="recSys" class="rec-opt" aria-pressed="true"></button>
       <button id="recSave" class="rec-opt" aria-pressed="false"></button>
+    </span>
+    <span class="rec-live-group" id="recLive" hidden>
+      <span class="rec-dot" aria-hidden="true"></span>
+      <span class="rec-live">Recording <span id="recTime" class="mono">0:00</span></span>
+      <span id="recSources" class="note"></span>
+      <button id="recStop" class="primary">Stop recording</button>
     </span>
     <input id="fileIn" type="file" accept="video/*" multiple hidden>
     <span class="spacer"></span>
@@ -256,14 +285,6 @@ button.rec { color: var(--danger); }
   </aside>
 
   <main>
-    <div class="rec-panel" id="recPanel" hidden>
-      <div id="recLive">
-        <span class="rec-dot" aria-hidden="true"></span>
-        <span class="rec-live">Recording <span id="recTime" class="mono">0:00</span></span>
-        <span id="recSources" class="note" style="flex-basis:auto"></span>
-        <button id="recStop" class="primary">Stop recording</button>
-      </div>
-    </div>
     <div id="stage" class="stage empty">
       <canvas id="cv" width="1280" height="720"></canvas>
       <textarea id="textEdit" class="text-edit" wrap="off" rows="1" spellcheck="false" aria-label="Text box" hidden></textarea>
@@ -397,6 +418,14 @@ const ICONS = {
   mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>',
   micOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9V5a3 3 0 0 1 5.1-2.1M15 9.3V5M5 10a7 7 0 0 0 10.9 5.8M19 10a7 7 0 0 1-1 3.6M12 19v3"/><path d="M2 2l20 20"/></svg>',
   save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>',
+  grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="1.6"/><circle cx="15" cy="5" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="19" r="1.6"/><circle cx="15" cy="19" r="1.6"/></svg>',
+  caret: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  toTop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14"/><path d="M12 20V9"/><path d="M7 13l5-5 5 5"/></svg>',
+  toBottom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20h14"/><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6"/><path d="M6 12l6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13"/><path d="M6 12l6 6 6-6"/></svg>',
+  cardBefore: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="8" height="12" rx="1"/><path d="M4.5 12h3"/><rect x="14" y="6" width="8" height="12" rx="1"/></svg>',
+  overClip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="6" y="13.5" width="12" height="2.6" rx="1" fill="currentColor" stroke="none"/></svg>',
 };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const once = (el, ev) => new Promise(r => el.addEventListener(ev, r, { once: true }));
@@ -1395,10 +1424,13 @@ function renderBin() {
   $('clearAllBtn').hidden = clips.length === 0;
   clips.forEach((c, i) => {
     const el = document.createElement('div');
-    el.className = 'clip' + (c.id === freshId ? ' fresh' : '') + (c.hidden ? ' hidden' : ''); el.style.setProperty('--c', c.color); el.dataset.id = c.id;
+    el.className = 'clip' + (c.id === freshId ? ' fresh' : '') + (c.hidden ? ' hidden' : '') + (c.collapsed ? ' collapsed' : ''); el.style.setProperty('--c', c.color); el.dataset.id = c.id;
     const p = partOf(c);
+    const last = clips.length - 1;
     el.innerHTML = `
       <div class="top">
+        <button class="grip" data-drag draggable="true" title="Drag to reorder" aria-label="Drag clip ${i + 1} to reorder">${ICONS.grip}</button>
+        <button class="caret" data-act="collapse" aria-expanded="${!c.collapsed}" aria-label="${c.collapsed ? 'Expand' : 'Collapse'} clip ${i + 1}" title="${c.collapsed ? 'Expand' : 'Collapse'}">${ICONS.caret}</button>
         <span class="num">${String(i + 1).padStart(2, '0')}</span>
         <span class="name" title="${esc(c.name)} — click to jump here, double-click to rename">${esc(c.name)}</span>
         <span class="len">${fmt(c.full)}</span>
@@ -1406,8 +1438,10 @@ function renderBin() {
       <div class="actions">
         <button data-act="hide" class="eye" aria-pressed="${!!c.hidden}" aria-label="${c.hidden ? 'Show' : 'Hide'} clip ${i + 1}"
           title="${c.hidden ? 'Hidden: left out of playback and the export. Click to show it again.' : 'Hide: leave this clip out of playback and the export, without removing it'}">${c.hidden ? ICONS.eyeOff : ICONS.eye}</button>
-        <button data-act="up" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>↑</button>
-        <button data-act="down" aria-label="Move down" ${i === clips.length - 1 ? 'disabled' : ''}>↓</button>
+        <button data-act="top" class="ico" aria-label="Move to top" title="Move to top" ${i === 0 ? 'disabled' : ''}>${ICONS.toTop}</button>
+        <button data-act="up" class="ico" aria-label="Move up" title="Move up" ${i === 0 ? 'disabled' : ''}>${ICONS.up}</button>
+        <button data-act="down" class="ico" aria-label="Move down" title="Move down" ${i === last ? 'disabled' : ''}>${ICONS.down}</button>
+        <button data-act="bottom" class="ico" aria-label="Move to bottom" title="Move to bottom" ${i === last ? 'disabled' : ''}>${ICONS.toBottom}</button>
         <button data-act="del" class="del" aria-label="Remove clip" title="Remove this clip">✕</button>
       </div>
       ${p ? `<div class="part"><strong>Part ${p.n} of ${p.of}</strong><span class="mono">${fmt(c.inP)}–${fmt(c.outP)}</span>${c.id === freshId ? '<span class="new">New</span>' : ''}</div>` : ''}
@@ -1421,10 +1455,10 @@ function renderBin() {
       </div>
       <div class="trim titlerow">
         <input id="title-${c.id}" type="text" maxlength="80" placeholder="Title (optional)" value="${esc(c.title)}" data-act="title" aria-label="Title for clip ${i + 1}">
-        <select id="tstyle-${c.id}" data-act="tstyle" aria-label="Title style">
-          <option value="card" ${c.tStyle === 'card' ? 'selected' : ''}>Card before</option>
-          <option value="over" ${c.tStyle === 'over' ? 'selected' : ''}>Over clip</option>
-        </select>
+        <span class="tstyle" role="group" aria-label="Title style">
+          <button type="button" class="tstyle-btn${c.tStyle === 'card' ? ' on' : ''}" data-act="tstyle" data-val="card" aria-pressed="${c.tStyle === 'card'}" title="Title card: shown on its own before the clip">${ICONS.cardBefore}</button>
+          <button type="button" class="tstyle-btn${c.tStyle === 'over' ? ' on' : ''}" data-act="tstyle" data-val="over" aria-pressed="${c.tStyle === 'over'}" title="Over clip: shown as a caption over the clip's first seconds">${ICONS.overClip}</button>
+        </span>
         <span class="tdur"><input id="tdur-${c.id}" type="number" min="0.5" max="10" step="0.5" value="${c.tDur}" data-act="tdur" aria-label="Title seconds"> s</span>
       </div>`;
     bin.appendChild(el);
@@ -1435,12 +1469,68 @@ function renderBinActive() {
   document.querySelectorAll('.clip').forEach(el => el.classList.toggle('active', clips[cur] && +el.dataset.id === clips[cur].id));
   document.querySelectorAll('.seg').forEach(el => el.classList.toggle('active', clips[cur] && +el.dataset.id === clips[cur].id));
 }
+// Drag a clip by its grip handle to reorder the play order on the left.
+let binDragId = null;
+function clearDropMarks() {
+  document.querySelectorAll('.clip.drop-before, .clip.drop-after').forEach(el => el.classList.remove('drop-before', 'drop-after'));
+}
+function endBinDrag() {
+  binDragId = null;
+  document.querySelectorAll('.clip.dragging').forEach(el => el.classList.remove('dragging'));
+  clearDropMarks();
+}
+$('bin').addEventListener('dragstart', e => {
+  const h = e.target.closest('[data-drag]');
+  if (!h || exporting) { e.preventDefault(); return; }
+  const el = h.closest('.clip');
+  binDragId = +el.dataset.id;
+  el.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  try { e.dataTransfer.setData('text/plain', String(binDragId)); } catch {}
+  if (e.dataTransfer.setDragImage) e.dataTransfer.setDragImage(el, 20, 20);
+});
+$('bin').addEventListener('dragover', e => {
+  if (binDragId == null) return;
+  e.preventDefault(); e.stopPropagation();
+  e.dataTransfer.dropEffect = 'move';
+  const over = e.target.closest('.clip');
+  clearDropMarks();
+  if (!over || +over.dataset.id === binDragId) return;
+  const r = over.getBoundingClientRect();
+  over.classList.add(e.clientY < r.top + r.height / 2 ? 'drop-before' : 'drop-after');
+});
+$('bin').addEventListener('drop', e => {
+  if (binDragId == null) return;
+  e.preventDefault(); e.stopPropagation();
+  const over = e.target.closest('.clip');
+  const from = clips.findIndex(c => c.id === binDragId);
+  const dropId = binDragId;
+  endBinDrag();
+  if (from < 0 || !over || +over.dataset.id === dropId) return;
+  const before = e.clientY < over.getBoundingClientRect().top + over.getBoundingClientRect().height / 2;
+  const active = clips[cur];
+  const [moved] = clips.splice(from, 1);
+  let to = clips.findIndex(c => c.id === +over.dataset.id);
+  if (!before) to += 1;
+  clips.splice(to, 0, moved);
+  cur = clips.indexOf(active);
+  freshId = null;
+  layout(); renderBin(); renderTimeline(); syncButtons();
+});
+$('bin').addEventListener('dragend', endBinDrag);
 $('bin').addEventListener('click', e => {
   const el = e.target.closest('.clip'); if (!el || exporting) return;
   const i = clips.findIndex(c => c.id === +el.dataset.id), c = clips[i];
-  const act = e.target.closest('[data-act]')?.dataset.act;   // a click on the eye icon lands on its <svg>, not the button
+  const btn = e.target.closest('[data-act]');   // a click on an icon lands on its <svg>, not the button
+  const act = btn?.dataset.act;
   if (e.target.classList.contains('name')) return c.hidden ? toast('This clip is hidden. Show it with the eye button first.') : seek(c.gStart);
-  if (!act || ['in', 'out', 'title', 'tstyle', 'tdur'].includes(act)) return;
+  if (act === 'collapse') { c.collapsed = !c.collapsed; return renderBin(); }
+  if (act === 'tstyle') {
+    freshId = null; c.tStyle = btn.dataset.val;
+    pause(); layout(); renderBin(); renderTimeline();
+    return seek(c.gStart);
+  }
+  if (!act || ['in', 'out', 'title', 'tdur'].includes(act)) return;
   freshId = null;
   if (act === 'hide') {
     pause();
@@ -1450,10 +1540,11 @@ $('bin').addEventListener('click', e => {
     return seek(c.gStart, false);
   }
   const here = clips[cur] === c ? c.video.currentTime : null;
-  if (act === 'up' || act === 'down') {
-    const j = act === 'up' ? i - 1 : i + 1;
+  if (act === 'up' || act === 'down' || act === 'top' || act === 'bottom') {
     const active = clips[cur];
-    [clips[i], clips[j]] = [clips[j], clips[i]];
+    clips.splice(i, 1);
+    const j = act === 'up' ? i - 1 : act === 'down' ? i + 1 : act === 'top' ? 0 : clips.length;
+    clips.splice(j, 0, c);
     cur = clips.indexOf(active);
   } else if (act === 'del') {
     pause(); c.video.pause(); c.video.remove();
@@ -1504,12 +1595,11 @@ $('bin').addEventListener('input', e => {
 });
 $('bin').addEventListener('change', e => {
   // A finished title edit puts the playhead back at the clip's start, so Play shows the whole title.
-  const act = e.target.dataset.act; if (!['in', 'out', 'title', 'tstyle', 'tdur'].includes(act)) return;
+  const act = e.target.dataset.act; if (!['in', 'out', 'title', 'tdur'].includes(act)) return;
   const c = clips.find(c => c.id === +e.target.closest('.clip').dataset.id);
   if (act === 'title') { if (!playing && !exporting) seek(c.gStart); return; }
   freshId = null;
-  if (act === 'tstyle') c.tStyle = e.target.value;
-  else if (act === 'tdur') { const v = parseFloat(e.target.value); c.tDur = isNaN(v) ? 2 : Math.min(10, Math.max(0.5, v)); }
+  if (act === 'tdur') { const v = parseFloat(e.target.value); c.tDur = isNaN(v) ? 2 : Math.min(10, Math.max(0.5, v)); }
   else {
     let v = parseFloat(e.target.value); if (isNaN(v)) v = act === 'in' ? 0 : c.dur;
     if (act === 'in') c.inP = Math.max(0, Math.min(v, c.outP - 0.1));
@@ -1766,9 +1856,9 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight' && !exporting) seek(globalT + 1);
 });
 const stage = $('stage');
-['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); stage.classList.add('dragover'); }));
+['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { if (binDragId != null) return; e.preventDefault(); stage.classList.add('dragover'); }));
 ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); stage.classList.remove('dragover'); }));
-document.addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
+document.addEventListener('drop', e => { if (binDragId != null) return; addFiles([...e.dataTransfer.files]); });
 
 // ---------- export ----------
 // ---------- screen recording ----------
@@ -1834,7 +1924,7 @@ $('recBtn').onclick = async () => {
     $('recTime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }, 250);
   $('recTime').textContent = '0:00';
-  $('recPanel').hidden = false;
+  $('recGroup').hidden = true; $('recLive').hidden = false;
   pause(); syncButtons();
   recorder.start(1000);
 };
@@ -1848,7 +1938,7 @@ async function finishScreenRec(recChunks, type) {
   streams.forEach(s => s.getTracks().forEach(t => t.stop()));
   mixCtx?.close();
   screenRec = null;
-  $('recPanel').hidden = true; syncButtons();
+  $('recLive').hidden = true; $('recGroup').hidden = false; syncButtons();
   if (!recChunks.length) return toast('The recording was empty.', true);
   const ext = type.includes('mp4') ? 'mp4' : 'webm';
   const d = new Date(), stamp = `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`;
