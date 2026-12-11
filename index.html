@@ -69,30 +69,37 @@ aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; co
   display: grid; gap: 8px; border-left: 4px solid var(--c);
 }
 .clip.active { border-color: var(--accent); border-left-color: var(--c); }
-.clip .top { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.clip .num { font-family: var(--font-mono); color: var(--muted); font-size: 12px; }
+/* Header row: number, clip name (takes all the spare width), length */
+.clip .top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.clip .num { font-family: var(--font-mono); color: var(--muted); font-size: 12px; flex: none; }
 .clip .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; cursor: pointer; }
 .clip input.rename { flex: 1; min-width: 0; font: inherit; font-weight: 500; color: var(--fg); background: var(--bg); border: 1px solid var(--accent); border-radius: 4px; padding: 1px 5px; cursor: text; }
-.clip .len { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.clip .len { font-family: var(--font-mono); font-size: 12px; color: var(--muted); flex: none; }
+/* Action buttons on their own row so they never squeeze the name */
+.clip .actions { display: flex; align-items: center; gap: 6px; }
+.clip .actions button { padding: 3px 8px; font-size: 12px; line-height: 1.2; }
+.clip .actions .del { margin-left: auto; }
+.clip .actions .eye { display: inline-flex; align-items: center; }
+.clip .eye svg { width: 14px; height: 14px; }
 .clip .part { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .clip .part strong { color: var(--fg); font-weight: 600; }
 .clip .part .mono { font-size: 12px; }
 .clip .new { margin-left: auto; font-size: 11px; font-weight: 600; padding: 0 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
 .clip.fresh { box-shadow: 0 0 0 3px rgba(255, 210, 63, .18); }
-.clip .trim { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
-.clip .eye { display: inline-flex; align-items: center; }
-.clip .eye svg { width: 14px; height: 14px; }
 .clip.hidden { border-left-style: dashed; }
-.clip.hidden > :not(.top), .clip.hidden .top > :not(.eye) { opacity: .45; }
+.clip.hidden > :not(.actions), .clip.hidden .actions > :not(.eye) { opacity: .45; }
 .clip.hidden .eye { color: var(--accent); border-color: var(--accent); }
-.clip .trim input { width: 68px; font-family: var(--font-mono); font-size: 12px; }
-.clip .trim button, .clip .top button { padding: 2px 7px; font-size: 12px; }
-.clip .titlerow input[type=text] {
-  flex: 1 1 140px; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 5px;
-  padding: 4px 6px; font-size: 13px;
-}
-.clip .titlerow input[type=number] { width: 52px; }
-.clip .titlerow select { font-size: 12px; padding: 3px 4px; }
+.clip .trim { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+/* Trim range: Start and End as two aligned rows — label · field · "here" */
+.clip .trim.range { display: grid; grid-template-columns: auto 1fr auto; gap: 7px 8px; align-items: center; }
+.clip .trim.range label { color: var(--muted); }
+.clip .trim.range input { width: 100%; min-width: 0; font-family: var(--font-mono); font-size: 12px; }
+.clip .trim.range button { padding: 3px 8px; font-size: 12px; }
+/* Title row: the title on its own line, then its style and duration below */
+.clip .titlerow input[type=text] { flex: 1 1 100%; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; font-size: 13px; }
+.clip .titlerow select { flex: 1 1 0; font-size: 12px; padding: 4px 6px; }
+.clip .titlerow .tdur { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.clip .titlerow .tdur input { width: 50px; font-size: 12px; }
 .hint { color: var(--muted); font-size: 12.5px; }
 .hint kbd { font-family: var(--font-mono); font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
 
@@ -1392,17 +1399,21 @@ function renderBin() {
         <span class="num">${String(i + 1).padStart(2, '0')}</span>
         <span class="name" title="${esc(c.name)} — click to jump here, double-click to rename">${esc(c.name)}</span>
         <span class="len">${fmt(c.full)}</span>
+      </div>
+      <div class="actions">
         <button data-act="hide" class="eye" aria-pressed="${!!c.hidden}" aria-label="${c.hidden ? 'Show' : 'Hide'} clip ${i + 1}"
           title="${c.hidden ? 'Hidden: left out of playback and the export. Click to show it again.' : 'Hide: leave this clip out of playback and the export, without removing it'}">${c.hidden ? ICONS.eyeOff : ICONS.eye}</button>
         <button data-act="up" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>↑</button>
         <button data-act="down" aria-label="Move down" ${i === clips.length - 1 ? 'disabled' : ''}>↓</button>
-        <button data-act="del" aria-label="Remove clip">✕</button>
+        <button data-act="del" class="del" aria-label="Remove clip" title="Remove this clip">✕</button>
       </div>
       ${p ? `<div class="part"><strong>Part ${p.n} of ${p.of}</strong><span class="mono">${fmt(c.inP)}–${fmt(c.outP)}</span>${c.id === freshId ? '<span class="new">New</span>' : ''}</div>` : ''}
-      <div class="trim">
-        Start <input id="in-${c.id}" type="number" step="0.1" min="0" max="${c.dur.toFixed(2)}" value="${c.inP.toFixed(1)}" data-act="in">
+      <div class="trim range">
+        <label for="in-${c.id}">Start</label>
+        <input id="in-${c.id}" type="number" step="0.1" min="0" max="${c.dur.toFixed(2)}" value="${c.inP.toFixed(1)}" data-act="in">
         <button data-act="inHere" title="Set start to the playhead">here</button>
-        End <input id="out-${c.id}" type="number" step="0.1" min="0" max="${c.dur.toFixed(2)}" value="${c.outP.toFixed(1)}" data-act="out">
+        <label for="out-${c.id}">End</label>
+        <input id="out-${c.id}" type="number" step="0.1" min="0" max="${c.dur.toFixed(2)}" value="${c.outP.toFixed(1)}" data-act="out">
         <button data-act="outHere" title="Set end to the playhead">here</button>
       </div>
       <div class="trim titlerow">
@@ -1411,7 +1422,7 @@ function renderBin() {
           <option value="card" ${c.tStyle === 'card' ? 'selected' : ''}>Card before</option>
           <option value="over" ${c.tStyle === 'over' ? 'selected' : ''}>Over clip</option>
         </select>
-        <input id="tdur-${c.id}" type="number" min="0.5" max="10" step="0.5" value="${c.tDur}" data-act="tdur" aria-label="Title seconds"> s
+        <span class="tdur"><input id="tdur-${c.id}" type="number" min="0.5" max="10" step="0.5" value="${c.tDur}" data-act="tdur" aria-label="Title seconds"> s</span>
       </div>`;
     bin.appendChild(el);
   });
