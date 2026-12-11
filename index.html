@@ -204,6 +204,10 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; paddi
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); animation: pulse 1.2s ease-in-out infinite; }
 .rec-live { color: var(--danger); font-weight: 600; }
 button.rec { color: var(--danger); }
+.rec-group { display: inline-flex; gap: 4px; align-items: center; }
+.rec-opt { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.rec-opt svg { width: 17px; height: 17px; display: block; }
+.rec-opt[aria-pressed="false"] { color: var(--muted); opacity: .55; }
 @keyframes pulse { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
@@ -213,7 +217,12 @@ button.rec { color: var(--danger); }
   <header>
     <h1>Clip <span>Stitch</span></h1>
     <button id="addBtn" class="primary">+ Add clips</button>
-    <button id="recBtn" class="rec">● Record screen</button>
+    <span class="rec-group">
+      <button id="recBtn" class="rec" title="Record your screen. The browser asks what to share — for computer sound, pick a whole screen or a tab and turn on “Share audio”.">● Record screen</button>
+      <button id="recMic" class="rec-opt" aria-pressed="true"></button>
+      <button id="recSys" class="rec-opt" aria-pressed="true"></button>
+      <button id="recSave" class="rec-opt" aria-pressed="false"></button>
+    </span>
     <input id="fileIn" type="file" accept="video/*" multiple hidden>
     <span class="spacer"></span>
     <label for="resSel">Output size
@@ -248,16 +257,7 @@ button.rec { color: var(--danger); }
 
   <main>
     <div class="rec-panel" id="recPanel" hidden>
-      <div id="recSetup">
-        <strong>Record your screen</strong>
-        <label for="recMic"><input id="recMic" type="checkbox" checked> Microphone</label>
-        <label for="recSys"><input id="recSys" type="checkbox" checked> Computer sound</label>
-        <label for="recSave"><input id="recSave" type="checkbox"> Also save the raw recording</label>
-        <button id="recStart" class="primary">Start recording</button>
-        <button id="recClose">Cancel</button>
-        <span class="note">Your browser will ask what to share. For computer sound, pick a whole screen or a tab and turn on “Share audio”. A single app window can't share sound.</span>
-      </div>
-      <div id="recLive" hidden>
+      <div id="recLive">
         <span class="rec-dot" aria-hidden="true"></span>
         <span class="rec-live">Recording <span id="recTime" class="mono">0:00</span></span>
         <span id="recSources" class="note" style="flex-basis:auto"></span>
@@ -394,6 +394,9 @@ const ICONS = {
   eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/></svg>',
   muted: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>',
+  micOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9V5a3 3 0 0 1 5.1-2.1M15 9.3V5M5 10a7 7 0 0 0 10.9 5.8M19 10a7 7 0 0 1-1 3.6M12 19v3"/><path d="M2 2l20 20"/></svg>',
+  save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>',
 };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const once = (el, ev) => new Promise(r => el.addEventListener(ev, r, { once: true }));
@@ -1771,13 +1774,25 @@ document.addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
 // ---------- screen recording ----------
 // The recording becomes a normal clip; browser-made files report no length at first, which addFiles handles.
 let screenRec = null;   // {recorder, streams, mixCtx, timer, started}
-$('recBtn').onclick = () => {
+// Record options live as icon toggles next to the button, remembered between visits, so one click starts a recording.
+const recPrefs = { mic: true, sys: true, save: false };
+try { Object.assign(recPrefs, JSON.parse(localStorage.getItem('recPrefs') || '{}')); } catch {}
+function syncRecOpts() {
+  $('recMic').setAttribute('aria-pressed', recPrefs.mic); $('recMic').innerHTML = recPrefs.mic ? ICONS.mic : ICONS.micOff;
+  $('recMic').title = recPrefs.mic ? 'Microphone on: record your narration (click to turn off)' : 'Microphone off: no narration (click to turn on)';
+  $('recSys').setAttribute('aria-pressed', recPrefs.sys); $('recSys').innerHTML = recPrefs.sys ? ICONS.sound : ICONS.muted;
+  $('recSys').title = recPrefs.sys ? 'Computer sound on: record what you hear (click to turn off)' : 'Computer sound off (click to turn on)';
+  $('recSave').setAttribute('aria-pressed', recPrefs.save); $('recSave').innerHTML = ICONS.save;
+  $('recSave').title = recPrefs.save ? 'Also saving the raw recording to your downloads (click to stop)' : 'Only added to your clips (click to also save the raw file to downloads)';
+}
+syncRecOpts();
+[['recMic', 'mic'], ['recSys', 'sys'], ['recSave', 'save']].forEach(([id, key]) => {
+  $(id).onclick = () => { recPrefs[key] = !recPrefs[key]; try { localStorage.setItem('recPrefs', JSON.stringify(recPrefs)); } catch {} syncRecOpts(); };
+});
+$('recBtn').onclick = async () => {
+  if (screenRec) return;
   if (!navigator.mediaDevices?.getDisplayMedia) return toast("This browser can't record the screen. Use Chrome or Edge on a computer.", true);
-  $('recPanel').hidden = false; $('recSetup').hidden = false; $('recLive').hidden = true;
-};
-$('recClose').onclick = () => { $('recPanel').hidden = true; };
-$('recStart').onclick = async () => {
-  const wantMic = $('recMic').checked, wantSys = $('recSys').checked;
+  const wantMic = recPrefs.mic, wantSys = recPrefs.sys;
   let display;
   try {
     display = await navigator.mediaDevices.getDisplayMedia({
@@ -1819,7 +1834,7 @@ $('recStart').onclick = async () => {
     $('recTime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }, 250);
   $('recTime').textContent = '0:00';
-  $('recSetup').hidden = true; $('recLive').hidden = false;
+  $('recPanel').hidden = false;
   pause(); syncButtons();
   recorder.start(1000);
 };
@@ -1838,7 +1853,7 @@ async function finishScreenRec(recChunks, type) {
   const ext = type.includes('mp4') ? 'mp4' : 'webm';
   const d = new Date(), stamp = `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`;
   const file = new File(recChunks, `Screen recording ${stamp}.${ext}`, { type: type.split(';')[0] });
-  if ($('recSave').checked) {
+  if (recPrefs.save) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(file); a.download = file.name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
