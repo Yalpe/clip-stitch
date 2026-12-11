@@ -17,6 +17,7 @@
   --muted: #9a9ca5;
   --accent: #ffd23f;      /* marker yellow */
   --accent-ink: #1a1600;
+  --select: #38b6ff;      /* selection / timeline drag bar */
   --danger: #ff6b5e;
   --font-body: "Figtree", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
@@ -71,6 +72,7 @@ aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; co
 .clip .top { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .clip .num { font-family: var(--font-mono); color: var(--muted); font-size: 12px; }
 .clip .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; cursor: pointer; }
+.clip input.rename { flex: 1; min-width: 0; font: inherit; font-weight: 500; color: var(--fg); background: var(--bg); border: 1px solid var(--accent); border-radius: 4px; padding: 1px 5px; cursor: text; }
 .clip .len { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
 .clip .part { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .clip .part strong { color: var(--fg); font-weight: 600; }
@@ -151,7 +153,21 @@ main { display: flex; flex-direction: column; min-height: 0; min-width: 0; paddi
 .seg { position: absolute; top: 0; bottom: 0; background: var(--c); opacity: .55; border-radius: 4px; min-width: 2px; overflow: hidden; font-size: 11px; color: #000; white-space: nowrap; font-weight: 600; }
 .seg.active { opacity: .9; }
 .marks { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; }
-.mark { position: absolute; bottom: 0; width: 3px; height: 8px; background: var(--accent); border-radius: 1px; }
+/* A clickable pin per drawing (wide transparent hit area, a thin visible tick); clicking it selects that drawing. */
+.mark { position: absolute; bottom: 0; width: 12px; height: 10px; margin-left: -6px; background: transparent; pointer-events: auto; cursor: pointer; z-index: 2; }
+.mark::before { content: ""; position: absolute; left: 50%; bottom: 0; width: 3px; height: 8px; margin-left: -1.5px; background: var(--accent); border-radius: 1px; }
+.mark:hover::before { height: 10px; background: #fff; }
+/* Several drawings starting on the same spot collapse into one badge showing the count; click it to pick one. */
+.mark.cluster { width: auto; min-width: 14px; height: 14px; bottom: -2px; margin-left: -7px; padding: 0 3px; background: var(--accent); color: var(--accent-ink); border-radius: 7px; font-family: var(--font-mono); font-size: 9px; font-weight: 700; line-height: 14px; text-align: center; z-index: 3; }
+.mark.cluster::before { display: none; }
+.mark.cluster:hover { filter: brightness(1.1); }
+.tl-pop { position: absolute; bottom: calc(100% + 5px); transform: translateX(-50%); z-index: 10; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 4px; min-width: 150px; max-width: 240px; max-height: 168px; overflow: auto; box-shadow: 0 8px 22px rgba(0, 0, 0, .55); display: flex; flex-direction: column; gap: 2px; }
+.tl-pop-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: transparent; border: 0; border-radius: 5px; padding: 5px 8px; font-size: 12.5px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-pop-row:hover { background: var(--panel); border-color: transparent; }
+.tl-pop-row .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; border: 1px solid rgba(255, 255, 255, .25); }
+/* The selected drawing's window, shown as a bar you drag left/right to change when the drawing appears. */
+.dragbar { position: absolute; bottom: 0; height: 10px; background: var(--select); border: 1px solid rgba(255, 255, 255, .5); border-radius: 3px; min-width: 6px; pointer-events: auto; cursor: grab; box-sizing: border-box; z-index: 1; }
+.dragbar:active { cursor: grabbing; }
 .playhead { position: absolute; top: -3px; bottom: -2px; width: 2px; background: var(--fg); pointer-events: none; }
 .playhead::before { content: ""; position: absolute; top: 0; left: -5px; border: 6px solid transparent; border-top-color: var(--fg); }
 
@@ -219,7 +235,7 @@ button.rec { color: var(--danger); }
     <p class="hint">Pause and draw: the drawing appears at that moment and stays for the time you pick under "Show for".
       Draw while it plays: your strokes are replayed exactly as you drew them.</p>
     <p class="hint">"Freeze frame" is on by default (2 s): the video stops on that frame while you draw. Untick it to draw over moving video instead. The exported video holds the still image, with your drawings, for the seconds you set, then carries on. The timeline shows freezes as striped blocks.</p>
-    <p class="hint">To change a drawing, pick Select and click it: drag it to move, drag a handle to reshape (the spotlight's corners, a line's ends), and the color, size and other controls restyle it. <kbd>Delete</kbd> removes it. In any tool, hold <kbd>Alt</kbd> (<kbd>Option</kbd> on a Mac) and drag a drawing to move it without switching. To remove one drawing quickly, pick the Eraser and click it, or drag across several. Undo brings back anything you erased or changed.</p>
+    <p class="hint">To change a drawing, pick Select and click it: drag it to move, drag a handle to reshape (the spotlight's corners, a line's ends), and the color, size and other controls restyle it. <kbd>Delete</kbd> removes it. In any tool, hold <kbd>Alt</kbd> (<kbd>Option</kbd> on a Mac) and drag a drawing to move it without switching. On the timeline, click a drawing's pin to select it, then drag its blue bar left or right to change when it appears (its length stays the same). Where several drawings start together, a numbered badge shows — click it to pick one. To remove one drawing quickly, pick the Eraser and click it, or drag across several. Undo brings back anything you erased or changed.</p>
     <p class="hint"><kbd>Space</kbd> play / pause &nbsp; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, splits included &nbsp; <kbd>V</kbd> select &nbsp; <kbd>E</kbd> eraser &nbsp; <kbd>C</kbd> split &nbsp; <kbd>←</kbd><kbd>→</kbd> step 1 s</p>
   </aside>
 
@@ -256,7 +272,7 @@ button.rec { color: var(--danger); }
       <div class="group" role="group" aria-label="Tool">
         <button data-tool="select" class="icon" aria-label="Select" title="Select a drawing to move, reshape or restyle it; drag its handles. Delete removes it (V)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3l6 16 2.2-6.3L20 10.5z"/></svg></button>
         <button data-tool="pen" class="on icon" aria-label="Pen" title="Pen — draw freehand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
-        <button data-tool="spot" class="icon" aria-label="Spotlight" title="Spotlight — drag an ellipse to keep it bright and dim everything around it; hold Shift for a circle (S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h14Z"/><path d="M6 6h12"/><path d="M12 12h.01"/></svg></button>
+        <button data-tool="spot" class="icon" aria-label="Spotlight" title="Spotlight — drag an ellipse to keep it bright and dim everything around it; hold Shift for a circle (S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l-1 4H9z"/><path d="M9 7 6 19"/><path d="M15 7 18 19"/><ellipse cx="12" cy="19" rx="6" ry="2"/></svg></button>
         <button data-tool="line" class="icon" aria-label="Line" title="Line — straight line; hold Shift to snap the angle (L)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5"/><path d="M12 5h7v7"/></svg></button>
         <button data-tool="text" class="icon" aria-label="Text" title="Text — click to add text; drag a text box to move it, click it to edit. While editing, Size and color change the box (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg></button>
         <button data-tool="eraser" class="icon" aria-label="Eraser" title="Eraser — click or drag over a drawing to remove it (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21h13"/><path d="m3.3 14.3 6.4 6.4a2 2 0 0 0 2.8 0l8.2-8.2a2 2 0 0 0 0-2.8l-4.4-4.4a2 2 0 0 0-2.8 0L3.3 11.5a2 2 0 0 0 0 2.8Z"/><path d="m8 10 6 6"/></svg></button>
@@ -375,9 +391,15 @@ const ICONS = {
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const once = (el, ev) => new Promise(r => el.addEventListener(ev, r, { once: true }));
 
+// Each clip keeps the colour it was given for life, so reordering never reshuffles the timeline colours.
+// New clips take the colour currently used by the fewest clips, keeping the set well spread.
+function pickClipColor() {
+  const counts = SEG_COLORS.map(col => clips.reduce((n, c) => n + (c.color === col), 0));
+  return SEG_COLORS[counts.indexOf(Math.min(...counts))];
+}
 function layout() {
   let g = 0;
-  clips.forEach((c, i) => {
+  clips.forEach(c => {
     c.gStart = g;
     c.card = c.title.trim() && c.tStyle === 'card' ? c.tDur : 0;
     c.vStart = g + c.card;
@@ -386,7 +408,6 @@ function layout() {
     for (const f of c.fz) { f.g = c.vStart + (f.src - c.inP) + extra; extra += f.dur; }
     c.full = c.card + Math.max(0, c.outP - c.inP) + extra;   // its length when shown, for the clip list
     c.len = c.hidden ? 0 : c.full;
-    c.color = SEG_COLORS[i % SEG_COLORS.length];
     g += c.len;
   });
   total = g;
@@ -450,7 +471,7 @@ async function addFiles(files) {
     let dur = v.duration;
     if (!isFinite(dur)) dur = await probeDuration(v);
     if (!isFinite(dur) || dur <= 0) { toast(`Couldn't read the length of “${file.name}”.`, true); v.remove(); URL.revokeObjectURL(url); continue; }
-    const c = { id: nextId++, name: file.name, url, video: v, dur, inP: 0, outP: dur, title: '', tStyle: 'card', tDur: 2 };
+    const c = { id: nextId++, name: file.name, url, video: v, dur, inP: 0, outP: dur, title: '', tStyle: 'card', tDur: 2, color: pickClipColor() };
     // Lay out at once: the next file's load yields to tick(), which reads each clip's layout.
     clips.push(c); layout();
     hookUp(c);
@@ -494,7 +515,7 @@ async function splitAtPlayhead() {
   if (!await loaded(v) || !clips.includes(c) || cut <= c.inP || cut >= c.outP) { v.remove(); return; }
   v.currentTime = cut;
   // The new part starts with no title of its own: default style and length, as for a newly added clip.
-  const n = { id: nextId++, name: c.name, url: c.url, video: v, dur: c.dur, inP: cut, outP: c.outP, title: '', tStyle: 'card', tDur: 2 };
+  const n = { id: nextId++, name: c.name, url: c.url, video: v, dur: c.dur, inP: cut, outP: c.outP, title: '', tStyle: 'card', tDur: 2, color: pickClipColor() };
   c.outP = cut;
   clips.splice(clips.indexOf(c) + 1, 0, n);
   hookUp(n);
@@ -1088,6 +1109,7 @@ function commitErase(erased) {
 function selectDrawing(s) {
   selected = s || null; sizeEditPrev = null;
   updateSelUI();
+  renderTimeline();   // show or clear the drawing's draggable bar on the timeline
 }
 // Reflect the selected drawing's settings in the toolbar, and show the controls that apply to it.
 function updateSelUI() {
@@ -1368,7 +1390,7 @@ function renderBin() {
     el.innerHTML = `
       <div class="top">
         <span class="num">${String(i + 1).padStart(2, '0')}</span>
-        <span class="name" title="${esc(c.name)}">${esc(c.name)}</span>
+        <span class="name" title="${esc(c.name)} — click to jump here, double-click to rename">${esc(c.name)}</span>
         <span class="len">${fmt(c.full)}</span>
         <button data-act="hide" class="eye" aria-pressed="${!!c.hidden}" aria-label="${c.hidden ? 'Show' : 'Hide'} clip ${i + 1}"
           title="${c.hidden ? 'Hidden: left out of playback and the export. Click to show it again.' : 'Hide: leave this clip out of playback and the export, without removing it'}">${c.hidden ? ICONS.eyeOff : ICONS.eye}</button>
@@ -1433,6 +1455,30 @@ $('bin').addEventListener('click', e => {
   layout(); renderBin(); renderTimeline(); syncButtons();
   if (clips.length) { const a = clips[cur]; seek(a.hidden ? 0 : srcToGlobal(a, Math.min(Math.max(a.inP, keepLocal), a.outP))); }
 });
+// Double-click a clip's name to rename it (handy for screen recordings, whose names are all alike).
+$('bin').addEventListener('dblclick', e => {
+  const span = e.target.closest('.name'); if (!span || exporting) return;
+  const c = clips.find(c => c.id === +e.target.closest('.clip').dataset.id); if (!c) return;
+  startRename(span, c);
+});
+function startRename(span, c) {
+  const input = document.createElement('input');
+  input.type = 'text'; input.className = 'rename'; input.maxLength = 120; input.value = c.name;
+  input.setAttribute('aria-label', 'Clip name');
+  span.replaceWith(input);
+  input.focus(); input.select();
+  let done = false;
+  const finish = save => {
+    if (done) return; done = true;
+    if (save) { const v = input.value.trim(); if (v) c.name = v; }
+    renderBin(); renderTimeline();   // rebuild to restore the span and show the new name everywhere
+  };
+  input.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', () => finish(true));
+}
 // Typing a title updates live without rebuilding the list (which would steal focus).
 $('bin').addEventListener('input', e => {
   if (e.target.dataset.act !== 'title' || exporting) return;
@@ -1473,11 +1519,34 @@ function renderTimeline() {
     segs.appendChild(d);
   });
   const marks = $('marks'); marks.innerHTML = '';
-  if (total > 0) strokes.forEach(s => {
-    const w = strokeWindow(s); if (!w) return;
-    const m = document.createElement('div'); m.className = 'mark';
-    m.style.left = `calc(${(w.gs / total) * 100}% - 1px)`; marks.appendChild(m);
-  });
+  if (total > 0) {
+    // Gather start pins (the selected drawing shows as a bar instead), then group ones that land within ~10px.
+    const pins = [];
+    strokes.forEach(s => { if (s === selected) return; const w = strokeWindow(s); if (w) pins.push({ s, g: w.gs }); });
+    pins.sort((a, b) => a.g - b.g);
+    const gap = total * 10 / ($('timeline').clientWidth || 600);
+    for (let i = 0; i < pins.length;) {
+      let j = i + 1;
+      while (j < pins.length && pins[j].g - pins[j - 1].g <= gap) j++;
+      const group = pins.slice(i, j), m = document.createElement('div');
+      m.style.left = `${(group[0].g / total) * 100}%`;
+      if (group.length === 1) { m.className = 'mark'; m._stroke = group[0].s; m.title = 'Click to select this drawing'; }
+      else { m.className = 'mark cluster'; m._group = group.map(p => p.s); m.textContent = group.length; m.title = `${group.length} drawings start here — click to choose`; }
+      marks.appendChild(m);
+      i = j;
+    }
+    if (selected && strokes.includes(selected)) {
+      const w = strokeWindow(selected);
+      if (w) {
+        const end = Math.min(total, isFinite(w.end) ? w.end : total);
+        const bar = document.createElement('div'); bar.className = 'dragbar'; bar._stroke = selected;
+        bar.title = 'Drag to change when this drawing appears';
+        bar.style.left = `${(w.gs / total) * 100}%`;
+        bar.style.width = `max(6px, ${((end - w.gs) / total) * 100}%)`;
+        marks.appendChild(bar);
+      }
+    }
+  }
   $('tTotal').textContent = fmt(total);
   renderBinActive();
 }
@@ -1486,11 +1555,101 @@ function updateClock() {
   $('playhead').style.left = total ? `${(globalT / total) * 100}%` : '0';
   if (exporting) $('exportBar').style.width = `${(globalT / total) * 100}%`;
 }
-let scrubbing = false;
-const scrubTo = e => { const r = $('timeline').getBoundingClientRect(); seek(((e.clientX - r.left) / r.width) * total); };
-$('timeline').addEventListener('pointerdown', e => { if (!clips.length || exporting) return; scrubbing = true; $('timeline').setPointerCapture(e.pointerId); scrubTo(e); });
-$('timeline').addEventListener('pointermove', e => { if (scrubbing) scrubTo(e); });
-$('timeline').addEventListener('pointerup', () => scrubbing = false);
+let scrubbing = false, barDrag = null;
+const timeAt = e => { const r = $('timeline').getBoundingClientRect(); return Math.max(0, Math.min(total, ((e.clientX - r.left) / r.width) * total)); };
+const scrubTo = e => seek(timeAt(e));
+// Nudge a dragged time onto a clip start or either end of the video when it lands within ~8px.
+function snapTime(g) {
+  const r = $('timeline').getBoundingClientRect(); if (!r.width) return g;
+  const tol = (8 / r.width) * total, targets = [0, total];
+  for (const c of clips) if (!c.hidden) { targets.push(c.gStart); if (c.card) targets.push(c.vStart); }
+  for (const t of targets) if (Math.abs(g - t) <= tol) return t;
+  return g;
+}
+// Re-anchor a drawing so it appears at global time g. Freeze-bound drawings slide within their freeze;
+// the rest map to whichever clip (and source time, or title card) g falls in — moving across clips is fine.
+function retimeTo(s, g) {
+  g = Math.max(0, Math.min(total, g));
+  if (s.freezeId) {
+    const f = freezes.find(f => f.id === s.freezeId);
+    if (f) s.fo = Math.max(0, Math.min(f.dur, g - f.g));
+    return;
+  }
+  const loc = locate(g), c = clips[loc.i];
+  if (!c) return;
+  let src = loc.inCard ? c.inP - (c.vStart - g) : loc.local;
+  src = Math.max(c.inP - c.card, Math.min(c.outP, src));
+  s.clipId = c.id; s.src = src;
+}
+function selectFromTimeline(s) {
+  if (playing) pause();
+  if (tool !== 'select') setTool('select');
+  selectDrawing(s);
+  const w = strokeWindow(s);
+  if (w) seek(w.gs, false);
+}
+const TOOL_NAMES = { pen: 'Pen', line: 'Line', spot: 'Spotlight', text: 'Text' };
+function drawingLabel(s) {
+  let n = TOOL_NAMES[s.tool] || 'Drawing';
+  if (s.tool === 'text' && s.text.trim()) { const t = s.text.trim(); n = 'Text: ' + (t.length > 18 ? t.slice(0, 18) + '…' : t); }
+  const w = strokeWindow(s);
+  return n + (w ? ' · ' + fmt(w.gs) : '');
+}
+// A little list, opened from a cluster badge, to pick one of the drawings stacked on that spot.
+let clusterCloser = null;
+function closeClusterPopover() {
+  document.getElementById('tlPop')?.remove();
+  if (clusterCloser) { document.removeEventListener('pointerdown', clusterCloser, true); clusterCloser = null; }
+}
+function openClusterPopover(group, left) {
+  closeClusterPopover();
+  const pop = document.createElement('div'); pop.className = 'tl-pop'; pop.id = 'tlPop'; pop.style.left = left;
+  group.forEach(s => {
+    const row = document.createElement('button'); row.className = 'tl-pop-row';
+    const dot = document.createElement('span'); dot.className = 'dot';
+    dot.style.background = s.tool === 'spot' ? 'repeating-conic-gradient(#999 0 90deg, #555 0 180deg)' : (s.color || '#888');
+    row.append(dot, document.createTextNode(drawingLabel(s)));
+    row.onclick = () => { closeClusterPopover(); selectFromTimeline(s); };
+    pop.appendChild(row);
+  });
+  $('timeline').appendChild(pop);
+  clusterCloser = ev => { if (!ev.target.closest('.tl-pop') && !ev.target.closest('.mark.cluster')) closeClusterPopover(); };
+  document.addEventListener('pointerdown', clusterCloser, true);
+}
+$('timeline').addEventListener('pointerdown', e => {
+  if (e.target.closest('.tl-pop')) return;   // let the popover's own buttons handle it
+  if (!clips.length || exporting) return;
+  const bar = e.target.closest('.dragbar');
+  if (bar && bar._stroke) {
+    if (playing) pause();
+    barDrag = { s: bar._stroke, grab: timeAt(e) - (strokeWindow(bar._stroke)?.gs ?? 0),
+                prev: { clipId: bar._stroke.clipId, src: bar._stroke.src, fo: bar._stroke.fo } };
+    $('timeline').setPointerCapture(e.pointerId);
+    return;
+  }
+  const mark = e.target.closest('.mark');
+  if (mark && mark._group) { e.preventDefault(); return openClusterPopover(mark._group, mark.style.left); }
+  if (mark && mark._stroke) return selectFromTimeline(mark._stroke);
+  scrubbing = true; $('timeline').setPointerCapture(e.pointerId); scrubTo(e);
+});
+$('timeline').addEventListener('pointermove', e => {
+  if (barDrag) {
+    retimeTo(barDrag.s, snapTime(timeAt(e) - barDrag.grab));
+    renderTimeline();
+    const w = strokeWindow(barDrag.s); if (w) seek(w.gs, false);
+    return;
+  }
+  if (scrubbing) scrubTo(e);
+});
+$('timeline').addEventListener('pointerup', () => {
+  if (barDrag) {
+    const d = barDrag, s = d.s; barDrag = null;
+    if (s.clipId !== d.prev.clipId || s.src !== d.prev.src || s.fo !== d.prev.fo) history.push({ edit: s, prev: d.prev });
+    renderTimeline();
+    return;
+  }
+  scrubbing = false;
+});
 
 // ---------- UI: tools ----------
 COLORS.forEach(col => {
